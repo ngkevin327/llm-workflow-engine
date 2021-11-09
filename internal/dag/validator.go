@@ -12,6 +12,17 @@ func (e ValidationError) Error() string {
 	return fmt.Sprintf("%s: %s", e.Field, e.Message)
 }
 
+// roots returns nodes with zero in-degree.
+func roots(inDegree map[string]int) []string {
+	out := make([]string, 0)
+	for id, deg := range inDegree {
+		if deg == 0 {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // Validate checks node references, edge endpoints, and acyclicity.
 func Validate(g Graph) error {
 	ids := make(map[string]struct{}, len(g.Nodes))
@@ -20,6 +31,14 @@ func Validate(g Graph) error {
 			return ValidationError{Field: "nodes", Message: "node id is required"}
 		}
 		ids[n.ID] = struct{}{}
+	}
+
+	if len(g.Nodes) == 1 {
+		root := roots(map[string]int{g.Nodes[0].ID: 0})
+		if len(root) == 0 {
+			return ValidationError{Field: "graph", Message: "single node must be a root"}
+		}
+		return nil
 	}
 
 	inDegree := make(map[string]int, len(g.Nodes))
@@ -40,12 +59,7 @@ func Validate(g Graph) error {
 		inDegree[e.To]++
 	}
 
-	queue := make([]string, 0, len(g.Nodes))
-	for id, deg := range inDegree {
-		if deg == 0 {
-			queue = append(queue, id)
-		}
-	}
+	queue := roots(inDegree)
 	visited := 0
 	for len(queue) > 0 {
 		cur := queue[0]
