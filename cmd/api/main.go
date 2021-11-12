@@ -9,6 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/orchestrator/workflow/internal/http/health"
 )
 
 const defaultAddr = ":8080"
@@ -20,6 +22,8 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", health.HealthHandler)
+	mux.HandleFunc("/readyz", health.ReadyHandler(nil))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"service":"workflow-orchestrator","status":"starting"}`))
