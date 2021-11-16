@@ -11,10 +11,11 @@ import (
 // WorkflowHandler accepts workflow definition submissions.
 type WorkflowHandler struct {
 	log *logging.Logger
+	ids *IDGenerator
 }
 
 func NewWorkflowHandler(log *logging.Logger) *WorkflowHandler {
-	return &WorkflowHandler{log: log}
+	return &WorkflowHandler{log: log, ids: NewIDGenerator()}
 }
 
 type submitRequest struct {
@@ -40,6 +41,7 @@ func (h *WorkflowHandler) Submit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	g.ID = h.ids.New()
 	h.log.Info(ctx, "workflow submitted id="+g.ID)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
