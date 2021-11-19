@@ -1,6 +1,10 @@
 package dag
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/orchestrator/workflow/internal/domain"
+)
 
 // ValidationError describes a DAG constraint violation.
 type ValidationError struct {
@@ -12,7 +16,6 @@ func (e ValidationError) Error() string {
 	return fmt.Sprintf("%s: %s", e.Field, e.Message)
 }
 
-// roots returns nodes with zero in-degree.
 func roots(inDegree map[string]int) []string {
 	out := make([]string, 0)
 	for id, deg := range inDegree {
@@ -24,7 +27,7 @@ func roots(inDegree map[string]int) []string {
 }
 
 // Validate checks node references, edge endpoints, and acyclicity.
-func Validate(g Graph) error {
+func Validate(g domain.Graph) error {
 	ids := make(map[string]struct{}, len(g.Nodes))
 	for _, n := range g.Nodes {
 		if n.ID == "" {

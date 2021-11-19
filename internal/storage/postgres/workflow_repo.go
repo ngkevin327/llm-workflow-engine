@@ -8,18 +8,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/orchestrator/workflow/internal/dag"
+	"github.com/orchestrator/workflow/internal/domain"
 )
 
-// WorkflowRecord persisted workflow metadata.
 type WorkflowRecord struct {
 	ID        uuid.UUID
 	Name      string
 	Version   int
-	Graph     dag.Graph
+	Graph     domain.Graph
 	CreatedAt time.Time
 }
 
-// WorkflowRepository stores workflow definitions in PostgreSQL.
 type WorkflowRepository struct {
 	dsn string
 }
@@ -28,8 +27,7 @@ func NewWorkflowRepository(dsn string) *WorkflowRepository {
 	return &WorkflowRepository{dsn: dsn}
 }
 
-// Save persists a workflow graph definition.
-func (r *WorkflowRepository) Save(ctx context.Context, g dag.Graph) (WorkflowRecord, error) {
+func (r *WorkflowRepository) Save(ctx context.Context, g domain.Graph) (WorkflowRecord, error) {
 	if err := dag.Validate(g); err != nil {
 		return WorkflowRecord{}, fmt.Errorf("validate graph: %w", err)
 	}
@@ -43,10 +41,6 @@ func (r *WorkflowRepository) Save(ctx context.Context, g dag.Graph) (WorkflowRec
 		id = uuid.New()
 	}
 	return WorkflowRecord{
-		ID:        id,
-		Name:      g.Name,
-		Version:   g.Version,
-		Graph:     g,
-		CreatedAt: time.Now().UTC(),
+		ID: id, Name: g.Name, Version: g.Version, Graph: g, CreatedAt: time.Now().UTC(),
 	}, nil
 }

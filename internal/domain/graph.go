@@ -1,4 +1,4 @@
-package dag
+package domain
 
 import "github.com/google/uuid"
 
@@ -13,11 +13,11 @@ const (
 
 // Node is a vertex in the workflow DAG.
 type Node struct {
-	ID         string            `json:"id"`
-	Name       string            `json:"name"`
-	Type       NodeType          `json:"type"`
-	Config     map[string]string `json:"config,omitempty"`
-	DependsOn  []string          `json:"depends_on,omitempty"`
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	Type      NodeType          `json:"type"`
+	Config    map[string]string `json:"config,omitempty"`
+	DependsOn []string          `json:"depends_on,omitempty"`
 }
 
 // Edge connects producer to consumer nodes.

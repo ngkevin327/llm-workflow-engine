@@ -3,22 +3,22 @@ package dag
 import (
 	"fmt"
 	"strings"
+
+	"github.com/orchestrator/workflow/internal/domain"
 )
 
-// BuildGraph constructs a Graph from nodes and edges with validation.
-func BuildGraph(name string, nodes []Node, edges []Edge) (Graph, error) {
+func BuildGraph(name string, nodes []domain.Node, edges []domain.Edge) (domain.Graph, error) {
 	if strings.TrimSpace(name) == "" {
-		return Graph{}, fmt.Errorf("build graph: %w", ValidationError{Field: "name", Message: "required"})
+		return domain.Graph{}, fmt.Errorf("build graph: %w", ValidationError{Field: "name", Message: "required"})
 	}
-	g := NewGraph(name, nodes, edges)
+	g := domain.NewGraph(name, nodes, edges)
 	if err := Validate(g); err != nil {
-		return Graph{}, fmt.Errorf("build graph %q: %w", name, err)
+		return domain.Graph{}, fmt.Errorf("build graph %q: %w", name, err)
 	}
 	return g, nil
 }
 
-// MustBuildGraph panics on error; for tests and seeds only.
-func MustBuildGraph(name string, nodes []Node, edges []Edge) Graph {
+func MustBuildGraph(name string, nodes []domain.Node, edges []domain.Edge) domain.Graph {
 	g, err := BuildGraph(name, nodes, edges)
 	if err != nil {
 		panic(err)
