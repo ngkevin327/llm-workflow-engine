@@ -1,20 +1,14 @@
 package planner
 
-import "github.com/orchestrator/workflow/internal/dag"
+import (
+	"github.com/orchestrator/workflow/internal/dag"
+	"github.com/orchestrator/workflow/internal/domain"
+)
 
-// Planner prepares execution order for a DAG.
 type Planner struct{}
 
 func New() *Planner { return &Planner{} }
 
-// Plan returns node ids in dependency order (placeholder).
-func (p *Planner) Plan(g dag.Graph) ([]string, error) {
-	if err := dag.Validate(g); err != nil {
-		return nil, err
-	}
-	order := make([]string, 0, len(g.Nodes))
-	for _, n := range g.Nodes {
-		order = append(order, n.ID)
-	}
-	return order, nil
+func (p *Planner) Plan(g domain.Graph) ([]string, error) {
+	return dag.TopologicalSort(g)
 }
