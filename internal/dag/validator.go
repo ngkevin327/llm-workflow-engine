@@ -31,6 +31,9 @@ func Validate(g domain.Graph) error {
 			return fe
 		}
 	}
+	if len(g.Nodes) == 0 {
+		return ValidationError{Field: "graph", Message: "at least one node required"}
+	}
 	ids := make(map[string]struct{}, len(g.Nodes))
 	for _, n := range g.Nodes {
 		ids[n.ID] = struct{}{}
@@ -62,7 +65,7 @@ func Validate(g domain.Graph) error {
 		}
 	}
 	if visited != len(g.Nodes) {
-		return ValidationError{Field: "graph", Message: "cycle or unreachable nodes"}
+		return ValidationError{Field: "graph", Message: "disconnected subgraph or cycle detected"}
 	}
 	return nil
 }
