@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/orchestrator/workflow/internal/domain"
 )
 
@@ -13,11 +14,11 @@ func TestWorkflowRepository_Save(t *testing.T) {
 	g := domain.NewGraph("test", []domain.Node{
 		{ID: "a", Name: "start", Type: domain.NodeTypeLLM},
 	}, nil)
-	rec, err := repo.Save(context.Background(), g)
+	id, err := repo.Save(context.Background(), g)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rec.Name != "test" {
-		t.Fatalf("name=%s", rec.Name)
+	if id == uuid.Nil {
+		t.Fatal("expected id")
 	}
 }

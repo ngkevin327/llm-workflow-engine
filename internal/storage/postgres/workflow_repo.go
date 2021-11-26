@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/orchestrator/workflow/internal/dag"
 	"github.com/orchestrator/workflow/internal/domain"
+	"github.com/orchestrator/workflow/internal/storage"
 )
 
 type WorkflowRecord struct {
@@ -23,11 +24,27 @@ type WorkflowRepository struct {
 	dsn string
 }
 
+var _ storage.WorkflowStore = (*WorkflowRepository)(nil)
+
 func NewWorkflowRepository(dsn string) *WorkflowRepository {
 	return &WorkflowRepository{dsn: dsn}
 }
 
-func (r *WorkflowRepository) Save(ctx context.Context, g domain.Graph) (WorkflowRecord, error) {
+func (r *WorkflowRepository) Save(ctx context.Context, g domain.Graph) (uuid.UUID, error) {
+	rec, err := r.saveRecord(ctx, g)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return rec.ID, nil
+}
+
+func (r *WorkflowRepository) Get(ctx context.Context, id uuid.UUID) (domain.Graph, error) {
+	_ = ctx
+	_ = id
+	return domain.Graph{}, fmt.Errorf("not implemented")
+}
+
+func (r *WorkflowRepository) saveRecord(ctx context.Context, g domain.Graph) (WorkflowRecord, error) {
 	if err := dag.Validate(g); err != nil {
 		return WorkflowRecord{}, fmt.Errorf("validate graph: %w", err)
 	}
