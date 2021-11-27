@@ -1,0 +1,74 @@
+openapi: 3.0.3
+info:
+  title: Workflow Orchestrator API
+  version: 0.1.0
+paths:
+  /v1/workflows:
+    post:
+      summary: Submit workflow definition
+      operationId: submitWorkflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowSubmit'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowSubmitResponse'
+        '400':
+          description: Validation error
+components:
+  schemas:
+    WorkflowSubmit:
+      type: object
+      required: [name, nodes, edges]
+      properties:
+        name:
+          type: string
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Node'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Edge'
+    Node:
+      type: object
+      required: [id, name, type]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [llm, tool, delay]
+        config:
+          type: object
+          additionalProperties:
+            type: string
+        depends_on:
+          type: array
+          items:
+            type: string
+    Edge:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+    WorkflowSubmitResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
