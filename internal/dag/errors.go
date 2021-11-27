@@ -19,6 +19,11 @@ func (fe FieldErrors) Add(field, msg string) {
 	fe[field] = append(fe[field], msg)
 }
 
+// ErrCycleDetected reports a cycle in the DAG.
+func ErrCycleDetected() error {
+	return ValidationError{Field: "graph", Message: "cycle detected"}
+}
+
 // ValidateDetailed returns field-level validation errors.
 func ValidateDetailed(g domain.Graph) error {
 	fe := make(FieldErrors)

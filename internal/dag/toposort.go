@@ -1,8 +1,13 @@
 package dag
 
-import "github.com/orchestrator/workflow/internal/domain"
+import (
+	"sort"
 
-// TopologicalSort returns node ids in execution order.
+	"github.com/orchestrator/workflow/internal/domain"
+)
+
+// TopologicalSort returns node ids in stable execution order.
+// Queue ordering is lexicographic so wide fan-in graphs do not shuffle dependents.
 func TopologicalSort(g domain.Graph) ([]string, error) {
 	if err := Validate(g); err != nil {
 		return nil, err
@@ -21,6 +26,7 @@ func TopologicalSort(g domain.Graph) ([]string, error) {
 			queue = append(queue, id)
 		}
 	}
+	sort.Strings(queue)
 	order := make([]string, 0, len(g.Nodes))
 	for len(queue) > 0 {
 		cur := queue[0]
@@ -32,6 +38,10 @@ func TopologicalSort(g domain.Graph) ([]string, error) {
 				queue = append(queue, next)
 			}
 		}
+		sort.Strings(queue)
+	}
+	if len(order) != len(g.Nodes) {
+		return nil, ErrCycleDetected()
 	}
 	return order, nil
 }
