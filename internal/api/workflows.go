@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/orchestrator/workflow/internal/api/middleware"
 	"github.com/orchestrator/workflow/internal/dag"
 	"github.com/orchestrator/workflow/internal/logging"
 )
@@ -30,7 +31,8 @@ type submitResponse struct {
 }
 
 func (h *WorkflowHandler) Submit(w http.ResponseWriter, r *http.Request) {
-	ctx := logging.WithCorrelation(r.Context(), r.Header.Get("X-Request-ID"))
+	reqID := middleware.RequestIDFromContext(r.Context())
+	ctx := logging.WithCorrelation(r.Context(), reqID)
 	var req submitRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "invalid json", http.StatusBadRequest)
