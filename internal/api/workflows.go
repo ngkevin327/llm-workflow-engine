@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/orchestrator/workflow/internal/api/middleware"
 	"github.com/orchestrator/workflow/internal/dag"
@@ -36,6 +37,10 @@ func (h *WorkflowHandler) Submit(w http.ResponseWriter, r *http.Request) {
 	var req submitRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "invalid json", http.StatusBadRequest)
+		return
+	}
+	if strings.TrimSpace(req.Name) == "" {
+		http.Error(w, "name: required", http.StatusBadRequest)
 		return
 	}
 	g, err := dag.BuildGraph(req.Name, req.Nodes, req.Edges)
