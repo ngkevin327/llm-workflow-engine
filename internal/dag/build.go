@@ -12,6 +12,7 @@ func BuildGraph(name string, nodes []domain.Node, edges []domain.Edge) (domain.G
 		return domain.Graph{}, fmt.Errorf("build graph: %w", ValidationError{Field: "name", Message: "required"})
 	}
 	g := domain.NewGraph(name, nodes, edges)
+	g.Version = domain.SchemaVersionV1
 	if err := Validate(g); err != nil {
 		return domain.Graph{}, fmt.Errorf("build graph %q: %w", name, err)
 	}
@@ -24,4 +25,9 @@ func MustBuildGraph(name string, nodes []domain.Node, edges []domain.Edge) domai
 		panic(err)
 	}
 	return g
+}
+
+// BuildGraphFromV1 builds from a versioned definition payload.
+func BuildGraphFromV1(def domain.WorkflowDefinitionV1) (domain.Graph, error) {
+	return BuildGraph(def.Name, def.Nodes, def.Edges)
 }
