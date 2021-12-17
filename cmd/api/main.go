@@ -37,6 +37,8 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
+	coord := api.NewShutdownCoordinator(srv, 10*time.Second)
+
 	go func() {
 		log.Printf("api listening on %s", addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -48,9 +50,7 @@ func main() {
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
+	if err := coord.Shutdown(context.Background()); err != nil {
 		fmt.Fprintf(os.Stderr, "shutdown: %v\n", err)
 	}
 }
