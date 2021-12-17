@@ -1,3 +1,4 @@
+-- +migrate Up
 -- workflows and node definitions
 CREATE TABLE IF NOT EXISTS workflows (
     id          UUID PRIMARY KEY,
@@ -18,3 +19,8 @@ CREATE TABLE IF NOT EXISTS workflow_nodes (
 );
 
 CREATE INDEX IF NOT EXISTS idx_workflow_nodes_workflow_id ON workflow_nodes(workflow_id);
+
+-- +migrate Down
+DROP INDEX IF EXISTS idx_workflow_nodes_workflow_id;
+DROP TABLE IF EXISTS workflow_nodes;
+DROP TABLE IF EXISTS workflows;
