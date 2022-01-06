@@ -23,7 +23,8 @@ func RegisterAll(w interface{ RegisterActivity(interface{}) }) {
 // ExecuteNode dispatches to type-specific executors.
 func (a *NodeActivities) ExecuteNode(ctx context.Context, n domain.Node) (string, error) {
 	logger := activity.GetLogger(ctx)
-	logger.Info("execute node", "id", n.ID, "type", n.Type)
+	key := IdempotencyKey(ctx, n.ID)
+	logger.Info("execute node", "id", n.ID, "type", n.Type, "idempotency_key", key)
 	switch n.Type {
 	case domain.NodeTypeTool:
 		return a.Tool.Run(ctx, n)
