@@ -21,13 +21,31 @@ func NewLLMActivities() *LLMActivities { return &LLMActivities{} }
 // Run executes an LLM node respecting configured token budget.
 func (l *LLMActivities) Run(ctx context.Context, n domain.Node) (string, error) {
 	budget := tokenBudget(n)
-	activity.RecordHeartbeat(ctx, map[string]interface{}{
-		"node_id": n.ID,
-		"budget":  budget,
-		"phase":   "start",
-	})
-	// simulated completion proportional to budget cap
+	heartbeat := time.NewTicker(10 * time.Second)
+	defer heartbeat.Stop()
+	done := make(chan struct{})
+	go func() {
+		activity.RecordHeartbeat(ctx, map[string]interface{}{
+			"node_id": n.ID,
+			"budget":  budget,
+			"phase":   "start",
+		})
+		for {
+			select {
+			case <-done:
+				return
+			case <-heartbeat.C:
+				activity.RecordHeartbeat(ctx, map[string]interface{}{
+					"node_id": n.ID,
+					"phase":   "in_progress",
+				})
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
 	result := fmt.Sprintf("model=%s tokens<=%d", n.Config["model"], budget)
+	close(done)
 	activity.RecordHeartbeat(ctx, map[string]interface{}{
 		"node_id": n.ID,
 		"phase":   "complete",
