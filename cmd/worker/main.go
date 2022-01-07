@@ -6,29 +6,21 @@ import (
 	"os/signal"
 	"syscall"
 
-	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
 
+	tclient "github.com/orchestrator/workflow/internal/temporal/client"
 	"github.com/orchestrator/workflow/internal/temporal/activity"
 	wf "github.com/orchestrator/workflow/internal/temporal/workflow"
 )
 
 func main() {
-	addr := os.Getenv("TEMPORAL_HOST")
-	if addr == "" {
-		addr = "localhost:7233"
-	}
-	queue := os.Getenv("TEMPORAL_TASK_QUEUE")
-	if queue == "" {
-		queue = "workflow-dag"
-	}
-
-	c, err := client.Dial(client.Options{HostPort: addr})
+	c, err := tclient.DialFromEnv()
 	if err != nil {
 		log.Fatalf("temporal client: %v", err)
 	}
 	defer c.Close()
 
+	queue := tclient.TaskQueue()
 	w := worker.New(c, queue, worker.Options{})
 	w.RegisterWorkflow(wf.ExecuteDAGWorkflow)
 	activity.RegisterAll(w)
