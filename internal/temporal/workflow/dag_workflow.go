@@ -34,9 +34,6 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 
 	completed := make([]string, 0, len(order))
 	for _, nodeID := range order {
-		if workflow.GetInfo(ctx).GetContinueAsNewSuggested() {
-			break
-		}
 		n, ok := in.Graph.NodeByID(nodeID)
 		if !ok {
 			return DAGResult{Completed: completed, Failed: nodeID}, errMissingNode(nodeID)
@@ -44,15 +41,39 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 		actCtx := workflow.WithActivityOptions(ctx, defaultActivityOptions(n.Type))
 		var out string
 		if err := workflow.ExecuteActivity(actCtx, "ExecuteNode", n).Get(actCtx, &out); err != nil {
+			logger.Error("node failed", "node_id", nodeID, "error", err)
 			return DAGResult{Completed: completed, Failed: nodeID}, err
 		}
 		completed = append(completed, nodeID)
 	}
+
+	if len(in.Graph.Edges) > 0 {
+		branches := splitParallelBranches(in.Graph)
+		if len(branches) > 1 {
+			results, err := RunBranchesInParallel(ctx, in.WorkflowID, branches)
+			if err != nil {
+				return DAGResult{Completed: completed, Failed: "branch"}, err
+			}
+			for _, br := range results {
+				completed = append(completed, br.Completed...)
+			}
+		}
+	}
 	return DAGResult{Completed: completed}, nil
 }
 
+func splitParallelBranches(g domain.Graph) []BranchInput {
+	if len(g.Nodes) < 2 {
+		return nil
+	}
+	mid := len(g.Nodes) / 2
+	return []BranchInput{
+		{BranchID: "a", Nodes: g.Nodes[:mid], Edges: g.Edges},
+		{BranchID: "b", Nodes: g.Nodes[mid:], Edges: nil},
+	}
+}
+
 func topologicalOrder(g domain.Graph) ([]string, error) {
-	// inline Kahn for workflow package to avoid importing dag in workflow sandbox
 	inDegree := map[string]int{}
 	adj := map[string][]string{}
 	for _, n := range g.Nodes {
