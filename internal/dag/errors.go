@@ -45,5 +45,11 @@ func ValidateDetailed(g domain.Graph) error {
 	if len(fe) > 0 {
 		return fe
 	}
-	return Validate(g)
+	if len(g.Nodes) == 0 {
+		return ValidationError{Field: "graph", Message: "at least one node required"}
+	}
+	if err := ValidateNodeTypes(g); err != nil {
+		return err
+	}
+	return validateAcyclic(g)
 }

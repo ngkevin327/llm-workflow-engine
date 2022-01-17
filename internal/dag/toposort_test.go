@@ -8,12 +8,13 @@ import (
 
 func TestTopologicalSort_wideFanIn_stable(t *testing.T) {
 	// two roots converge on merge — order among roots must be stable (a before b)
+	cfg := map[string]string{"url": "http://localhost"}
 	g := domain.Graph{
 		Name: "fan-in",
 		Nodes: []domain.Node{
-			{ID: "b", Name: "b"},
-			{ID: "a", Name: "a"},
-			{ID: "merge", Name: "merge"},
+			{ID: "b", Name: "b", Type: domain.NodeTypeTool, Config: cfg},
+			{ID: "a", Name: "a", Type: domain.NodeTypeTool, Config: cfg},
+			{ID: "merge", Name: "merge", Type: domain.NodeTypeTool, Config: cfg},
 		},
 		Edges: []domain.Edge{{From: "a", To: "merge"}, {From: "b", To: "merge"}},
 	}

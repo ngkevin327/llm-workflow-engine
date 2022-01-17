@@ -37,6 +37,7 @@ func RetryPolicyFor(t domain.NodeType) *temporal.RetryPolicy {
 func WithNodeRetry(ctx workflow.Context, t domain.NodeType) workflow.Context {
 	opts := workflow.ActivityOptions{
 		StartToCloseTimeout: StartToCloseFor(t),
+		ScheduleToCloseTimeout: ScheduleToCloseFor(t),
 		RetryPolicy:         RetryPolicyFor(t),
 	}
 	return workflow.WithActivityOptions(ctx, opts)

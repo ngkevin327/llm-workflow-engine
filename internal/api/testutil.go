@@ -18,7 +18,7 @@ func TestRouter(t *testing.T) http.Handler {
 }
 
 // POSTJSON issues a JSON POST against handler.
-func POSTJSON(t *testing.T, h http.Handler, path string, body any) *httptest.ResponseRecorder {
+func POSTJSON(t *testing.T, h http.Handler, path string, body interface{}) *httptest.ResponseRecorder {
 	t.Helper()
 	b, err := json.Marshal(body)
 	if err != nil {
@@ -32,8 +32,8 @@ func POSTJSON(t *testing.T, h http.Handler, path string, body any) *httptest.Res
 }
 
 // SampleWorkflowBody returns minimal valid submit payload.
-func SampleWorkflowBody() map[string]any {
-	return map[string]any{
+func SampleWorkflowBody() map[string]interface{} {
+	return map[string]interface{}{
 		"name": "demo",
 		"nodes": []dag.Node{
 			{ID: "a", Name: "a", Type: dag.NodeTypeTool, Config: map[string]string{"url": "http://localhost"}},

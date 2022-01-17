@@ -3,6 +3,7 @@ package workflow
 import (
 	"time"
 
+	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 
 	"github.com/orchestrator/workflow/internal/domain"
@@ -115,9 +116,9 @@ func defaultActivityOptions(t domain.NodeType) workflow.ActivityOptions {
 }
 
 func errMissingNode(id string) error {
-	return workflow.NewApplicationError("missing node", "MissingNode", id)
+	return temporal.NewApplicationError("missing node", "MissingNode", id)
 }
 
 func errCycle() error {
-	return workflow.NewApplicationError("cycle detected", "Cycle", nil)
+	return temporal.NewApplicationError("cycle detected", "Cycle", nil)
 }
