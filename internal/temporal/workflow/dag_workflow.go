@@ -6,6 +6,7 @@ import (
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 
+	act "github.com/orchestrator/workflow/internal/temporal/activity"
 	"github.com/orchestrator/workflow/internal/domain"
 )
 
@@ -39,7 +40,15 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 		if !ok {
 			return DAGResult{Completed: completed, Failed: nodeID}, errMissingNode(nodeID)
 		}
-		actCtx := workflow.WithActivityOptions(ctx, defaultActivityOptions(n.Type))
+		if n.Type == domain.NodeTypeDelay {
+			if err := scheduleDelay(ctx, n); err != nil {
+				logger.Error("delay failed", "node_id", nodeID, "error", err)
+				return DAGResult{Completed: completed, Failed: nodeID}, err
+			}
+			completed = append(completed, nodeID)
+			continue
+		}
+		actCtx := act.WithNodeRetry(ctx, n.Type)
 		var out string
 		if err := workflow.ExecuteActivity(actCtx, "ExecuteNode", n).Get(actCtx, &out); err != nil {
 			logger.Error("node failed", "node_id", nodeID, "error", err)
