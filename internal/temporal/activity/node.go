@@ -16,11 +16,6 @@ type NodeActivities struct {
 	LLM  *LLMActivities
 }
 
-func RegisterAll(w interface{ RegisterActivity(interface{}) }) {
-	a := &NodeActivities{Tool: NewToolActivities(), LLM: NewLLMActivities()}
-	w.RegisterActivity(a.ExecuteNode)
-}
-
 // ExecuteNode dispatches to type-specific executors.
 func (a *NodeActivities) ExecuteNode(ctx context.Context, n domain.Node) (string, error) {
 	logger := activity.GetLogger(ctx)
