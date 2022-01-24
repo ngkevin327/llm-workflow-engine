@@ -25,9 +25,17 @@ type DAGResult struct {
 }
 
 // ExecuteDAGWorkflow runs nodes in topological order via activities.
+func init() {
+	RegisterStatusQueries()
+}
+
 func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 	logger := workflow.GetLogger(ctx)
+	if err := registerStatusQuery(ctx, in.WorkflowID); err != nil {
+		return DAGResult{}, err
+	}
 	logger.Info("starting dag workflow", "workflow_id", in.WorkflowID)
+	setCurrentNode(ctx, "")
 
 	order, err := topologicalOrder(in.Graph)
 	if err != nil {
@@ -55,6 +63,7 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 			return DAGResult{Completed: completed, Failed: nodeID}, err
 		}
 		completed = append(completed, nodeID)
+		setCurrentNode(ctx, nodeID)
 	}
 
 	if len(in.Graph.Edges) > 0 {
