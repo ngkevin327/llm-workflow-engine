@@ -14,8 +14,9 @@ const DAGWorkflowName = "ExecuteDAGWorkflow"
 
 // DAGInput carries workflow run parameters.
 type DAGInput struct {
-	WorkflowID string
-	Graph      domain.Graph
+	WorkflowID   string
+	Graph        domain.Graph
+	PlannerOrder []string
 }
 
 // DAGResult summarizes execution outcome.
@@ -37,7 +38,7 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 	logger.Info("starting dag workflow", "workflow_id", in.WorkflowID)
 	setCurrentNode(ctx, "")
 
-	order, err := topologicalOrder(in.Graph)
+	order, err := executionOrder(in)
 	if err != nil {
 		return DAGResult{}, err
 	}
