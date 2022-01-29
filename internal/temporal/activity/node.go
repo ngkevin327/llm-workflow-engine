@@ -20,6 +20,10 @@ type NodeActivities struct {
 func (a *NodeActivities) ExecuteNode(ctx context.Context, n domain.Node) (string, error) {
 	logger := activity.GetLogger(ctx)
 	key := IdempotencyKey(ctx, n.ID)
+	if cached, ok := CachedResult(ctx, n.ID); ok {
+		logger.Info("idempotent replay", "id", n.ID, "idempotency_key", key)
+		return cached, nil
+	}
 	logger.Info("execute node", "id", n.ID, "type", n.Type, "idempotency_key", key)
 	var (
 		out string
@@ -43,6 +47,7 @@ func (a *NodeActivities) ExecuteNode(ctx context.Context, n domain.Node) (string
 		metrics.RecordActivityOutcome(string(n.Type), false)
 		return "", err
 	}
+	RememberAttempt(ctx, n.ID, out)
 	metrics.RecordActivityOutcome(string(n.Type), true)
 	return out, nil
 }
