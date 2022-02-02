@@ -61,6 +61,10 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 		var out string
 		if err := workflow.ExecuteActivity(actCtx, "ExecuteNode", n).Get(actCtx, &out); err != nil {
 			logger.Error("node failed", "node_id", nodeID, "error", err)
+			if n.Type == domain.NodeTypeTool {
+				compCtx := act.WithNodeRetry(ctx, domain.NodeTypeTool)
+				_ = workflow.ExecuteActivity(compCtx, "CompensateTool", n).Get(compCtx, nil)
+			}
 			return DAGResult{Completed: completed, Failed: nodeID}, err
 		}
 		completed = append(completed, nodeID)
