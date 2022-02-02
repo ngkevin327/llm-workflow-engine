@@ -5,19 +5,29 @@ import (
 	"os"
 
 	"go.temporal.io/sdk/client"
+
+	"github.com/orchestrator/workflow/internal/config"
 )
 
-// DefaultOptions reads Temporal connection settings from environment.
+var loaded config.TemporalConfig
+
+func loadTemporalConfig() config.TemporalConfig {
+	if loaded.Host != "" {
+		return loaded
+	}
+	cfg, err := config.Load(os.Getenv("CONFIG_PATH"))
+	if err != nil {
+		loaded = config.DefaultTemporal()
+		return loaded
+	}
+	loaded = cfg.Temporal
+	return loaded
+}
+
+// DefaultOptions reads Temporal connection settings from config and environment.
 func DefaultOptions() client.Options {
-	host := os.Getenv("TEMPORAL_HOST")
-	if host == "" {
-		host = "localhost:7233"
-	}
-	ns := os.Getenv("TEMPORAL_NAMESPACE")
-	if ns == "" {
-		ns = "default"
-	}
-	return client.Options{HostPort: host, Namespace: ns}
+	tc := loadTemporalConfig()
+	return client.Options{HostPort: tc.Host, Namespace: tc.Namespace}
 }
 
 // DialFromEnv connects using worker-compatible defaults.
@@ -31,9 +41,5 @@ func DialFromEnv() (client.Client, error) {
 
 // TaskQueue returns worker task queue name.
 func TaskQueue() string {
-	q := os.Getenv("TEMPORAL_TASK_QUEUE")
-	if q == "" {
-		return "workflow-dag"
-	}
-	return q
+	return loadTemporalConfig().TaskQueue
 }
