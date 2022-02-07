@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package orchestrator.v1;
+
+option go_package = "github.com/orchestrator/workflow/proto/orchestrator/v1;orchestratorv1";
+
+message WorkflowRunRequest {
+  string workflow_id = 1;
+  string graph_json = 2;
+  int32 priority = 3;
+}
+
+message WorkflowRunResponse {
+  string run_id = 1;
+  string status = 2;
+}
+
+message NodeEvent {
+  string node_id = 1;
+  string event_type = 2;
+  string payload_json = 3;
+}
