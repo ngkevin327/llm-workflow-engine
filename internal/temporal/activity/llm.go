@@ -9,6 +9,7 @@ import (
 	"go.temporal.io/sdk/activity"
 
 	"github.com/orchestrator/workflow/internal/domain"
+	"github.com/orchestrator/workflow/internal/llm"
 )
 
 const defaultTokenBudget = 4096
@@ -21,6 +22,10 @@ func NewLLMActivities() *LLMActivities { return &LLMActivities{} }
 // Run executes an LLM node respecting configured token budget.
 func (l *LLMActivities) Run(ctx context.Context, n domain.Node) (string, error) {
 	budget := tokenBudget(n)
+	prompt, err := llm.Render(n.ID, n.Config["prompt"], n.Config)
+	if err != nil {
+		prompt = n.Config["prompt"]
+	}
 	heartbeat := time.NewTicker(10 * time.Second)
 	defer heartbeat.Stop()
 	done := make(chan struct{})
@@ -44,7 +49,7 @@ func (l *LLMActivities) Run(ctx context.Context, n domain.Node) (string, error) 
 			}
 		}
 	}()
-	result := fmt.Sprintf("model=%s tokens<=%d", n.Config["model"], budget)
+	result := fmt.Sprintf("model=%s tokens<=%d prompt_len=%d", n.Config["model"], budget, len(prompt))
 	close(done)
 	activity.RecordHeartbeat(ctx, map[string]interface{}{
 		"node_id": n.ID,
