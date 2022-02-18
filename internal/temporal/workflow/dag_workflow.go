@@ -17,6 +17,7 @@ type DAGInput struct {
 	WorkflowID   string
 	Graph        domain.Graph
 	PlannerOrder []string
+	Priority     int
 }
 
 // DAGResult summarizes execution outcome.
