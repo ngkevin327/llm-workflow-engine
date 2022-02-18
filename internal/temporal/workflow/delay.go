@@ -10,7 +10,16 @@ import (
 )
 
 func scheduleDelay(ctx workflow.Context, n domain.Node) error {
-	return workflow.NewTimer(ctx, delayDuration(n)).Get(ctx, nil)
+	d := delayDuration(n)
+	if d < time.Minute {
+		deadline := workflow.Now(ctx).Add(d)
+		wait := deadline.Sub(workflow.Now(ctx))
+		if wait < 0 {
+			wait = 0
+		}
+		return workflow.NewTimer(ctx, wait).Get(ctx, nil)
+	}
+	return workflow.NewTimer(ctx, d).Get(ctx, nil)
 }
 
 func delayDuration(n domain.Node) time.Duration {
