@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"sync"
 	"time"
 
 	"go.temporal.io/sdk/activity"
@@ -13,31 +12,23 @@ import (
 	"github.com/orchestrator/workflow/internal/domain"
 )
 
-var (
-	httpOnce   sync.Once
-	sharedHTTP *http.Client
-)
-
-func sharedHTTPClient() *http.Client {
-	httpOnce.Do(func() {
-		sharedHTTP = &http.Client{
-			Timeout: 30 * time.Second,
-			Transport: &http.Transport{
-				MaxIdleConns:        100,
-				MaxIdleConnsPerHost: 20,
-				IdleConnTimeout:     90 * time.Second,
-			},
-		}
-	})
-	return sharedHTTP
-}
-
 // ToolActivities calls external HTTP tools.
 type ToolActivities struct{}
 
 func NewToolActivities() *ToolActivities { return &ToolActivities{} }
 
-// Run performs HTTP tool invocation using the shared client pool.
+func newRequestClient(ctx context.Context) *http.Client {
+	return &http.Client{
+		Timeout: 30 * time.Second,
+		Transport: &http.Transport{
+			MaxIdleConns:        4,
+			MaxIdleConnsPerHost: 2,
+			IdleConnTimeout:     30 * time.Second,
+		},
+	}
+}
+
+// Run performs HTTP tool invocation with a per-request client.
 func (t *ToolActivities) Run(ctx context.Context, n domain.Node) (string, error) {
 	url := n.Config["url"]
 	if url == "" {
@@ -51,7 +42,9 @@ func (t *ToolActivities) Run(ctx context.Context, n domain.Node) (string, error)
 	if err != nil {
 		return "", err
 	}
-	resp, err := sharedHTTPClient().Do(req)
+	hc := newRequestClient(ctx)
+	defer hc.CloseIdleConnections()
+	resp, err := hc.Do(req)
 	if err != nil {
 		return "", err
 	}
