@@ -19,12 +19,12 @@ type NodeActivities struct {
 // ExecuteNode dispatches to type-specific executors.
 func (a *NodeActivities) ExecuteNode(ctx context.Context, n domain.Node) (string, error) {
 	logger := activity.GetLogger(ctx)
-	key := IdempotencyKey(ctx, n.ID)
+	fields := append(NodeLogFields(n), "idempotency_key", IdempotencyKey(ctx, n.ID))
 	if cached, ok := CachedResult(ctx, n.ID); ok {
-		logger.Info("idempotent replay", "id", n.ID, "idempotency_key", key)
+		logger.Info("idempotent replay", fields...)
 		return cached, nil
 	}
-	logger.Info("execute node", "id", n.ID, "type", n.Type, "idempotency_key", key)
+	logger.Info("execute node", fields...)
 	var (
 		out string
 		err error
