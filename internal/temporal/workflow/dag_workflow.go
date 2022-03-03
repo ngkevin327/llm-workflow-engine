@@ -45,6 +45,7 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 	}
 
 	completed := make([]string, 0, len(order))
+	saga := NewSaga()
 	for _, nodeID := range order {
 		n, ok := in.Graph.NodeByID(nodeID)
 		if !ok {
@@ -66,9 +67,11 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 				compCtx := act.WithNodeRetry(ctx, domain.NodeTypeTool)
 				_ = workflow.ExecuteActivity(compCtx, "CompensateTool", n).Get(compCtx, nil)
 			}
+			saga.Rollback(ctx)
 			return DAGResult{Completed: completed, Failed: nodeID}, err
 		}
 		completed = append(completed, nodeID)
+		saga.Record(nodeID)
 		setCurrentNode(ctx, nodeID)
 	}
 
