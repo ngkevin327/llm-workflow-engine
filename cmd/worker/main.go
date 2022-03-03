@@ -21,7 +21,9 @@ func main() {
 	defer c.Close()
 
 	queue := tclient.TaskQueue()
-	w := worker.New(c, queue, worker.Options{})
+	w := worker.New(c, queue, worker.Options{
+		MaxConcurrentActivityExecutionSize: 200,
+	})
 	w.RegisterWorkflow(wf.ExecuteDAGWorkflow)
 	activity.RegisterAll(w)
 
