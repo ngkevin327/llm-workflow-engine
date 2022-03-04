@@ -8,16 +8,18 @@ import (
 
 	act "github.com/orchestrator/workflow/internal/temporal/activity"
 	"github.com/orchestrator/workflow/internal/domain"
+	"github.com/orchestrator/workflow/internal/state"
 )
 
 const DAGWorkflowName = "ExecuteDAGWorkflow"
 
 // DAGInput carries workflow run parameters.
 type DAGInput struct {
-	WorkflowID   string
-	Graph        domain.Graph
-	PlannerOrder []string
-	Priority     int
+	WorkflowID       string
+	Graph            domain.Graph
+	PlannerOrder     []string
+	Priority         int
+	ResumeCheckpoint state.Checkpoint
 }
 
 // DAGResult summarizes execution outcome.
@@ -45,6 +47,11 @@ func ExecuteDAGWorkflow(ctx workflow.Context, in DAGInput) (DAGResult, error) {
 	}
 
 	completed := make([]string, 0, len(order))
+	if len(in.ResumeCheckpoint.Completed) > 0 {
+		completed = append(completed, in.ResumeCheckpoint.Completed...)
+	}
+	startAt := resumeStartIndex(order, in.ResumeCheckpoint)
+	order = order[startAt:]
 	saga := NewSaga()
 	for _, nodeID := range order {
 		n, ok := in.Graph.NodeByID(nodeID)
