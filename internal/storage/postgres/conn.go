@@ -28,6 +28,15 @@ func DefaultPoolConfig() PoolConfig {
 	}
 }
 
+// WorkerBurstPoolConfig raises max connections for concurrent activity workers.
+func WorkerBurstPoolConfig() PoolConfig {
+	cfg := DefaultPoolConfig()
+	cfg.MaxConns = 64
+	cfg.MinConns = 8
+	cfg.MaxConnIdleTime = 5 * time.Minute
+	return cfg
+}
+
 // ConnectPool opens a pgx connection pool with the given config.
 func ConnectPool(ctx context.Context, dsn string, cfg PoolConfig) (*pgxpool.Pool, error) {
 	pc, err := pgxpool.ParseConfig(dsn)
@@ -49,4 +58,9 @@ func ConnectPool(ctx context.Context, dsn string, cfg PoolConfig) (*pgxpool.Pool
 // Connect opens a single connection (legacy helper).
 func Connect(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	return ConnectPool(ctx, dsn, DefaultPoolConfig())
+}
+
+// ConnectWorkerPool opens a pool tuned for worker burst traffic.
+func ConnectWorkerPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
+	return ConnectPool(ctx, dsn, WorkerBurstPoolConfig())
 }
