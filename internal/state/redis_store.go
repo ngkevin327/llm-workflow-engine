@@ -10,8 +10,9 @@ import (
 
 // RedisStore implements Store using Redis strings.
 type RedisStore struct {
-	client *redis.Client
-	ttl    time.Duration
+	client     *redis.Client
+	ttl        time.Duration
+	onTerminal func(context.Context, string) error
 }
 
 // NewRedisStore creates a redis-backed state store.
@@ -48,7 +49,13 @@ func (s *RedisStore) LoadCheckpoint(ctx context.Context, runID string) (Checkpoi
 	return Deserialize(b)
 }
 
-// DeleteCheckpoint removes checkpoint data.
+// DeleteCheckpoint removes checkpoint data and auxiliary keys on terminal runs.
 func (s *RedisStore) DeleteCheckpoint(ctx context.Context, runID string) error {
-	return s.client.Del(ctx, s.key(runID)).Err()
+	if err := s.client.Del(ctx, s.key(runID)).Err(); err != nil {
+		return err
+	}
+	if s.onTerminal != nil {
+		return s.onTerminal(ctx, runID)
+	}
+	return nil
 }
