@@ -9,9 +9,11 @@ import (
 // Checkpoint captures partial DAG execution progress.
 type Checkpoint struct {
 	Version    int64    `json:"version"`
+	Format     int      `json:"format,omitempty"`
 	RunID      string   `json:"run_id"`
 	WorkflowID string   `json:"workflow_id"`
 	Completed  []string `json:"completed"`
+	Compressed bool     `json:"-"`
 	mu         sync.Mutex `json:"-"`
 }
 
@@ -30,13 +32,29 @@ func Serialize(cp *Checkpoint) ([]byte, error) {
 	if cp.Version == 0 {
 		cp.Version = 1
 	}
-	return json.Marshal(cp)
+	if cp.Format == 0 {
+		cp.Format = 1
+	}
+	raw, err := json.Marshal(cp)
+	if err != nil {
+		return nil, err
+	}
+	out, compressed, err := MaybeCompress(raw)
+	if err != nil {
+		return nil, err
+	}
+	cp.Compressed = compressed
+	return out, nil
 }
 
 // Deserialize decodes checkpoint bytes.
 func Deserialize(b []byte) (Checkpoint, error) {
+	raw, err := MaybeDecompress(b, true)
+	if err != nil {
+		raw = b
+	}
 	var cp Checkpoint
-	if err := json.Unmarshal(b, &cp); err != nil {
+	if err := json.Unmarshal(raw, &cp); err != nil {
 		return Checkpoint{}, fmt.Errorf("decode checkpoint: %w", err)
 	}
 	return cp, nil
