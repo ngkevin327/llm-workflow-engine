@@ -1,6 +1,7 @@
 package state
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"sync"
@@ -33,7 +34,7 @@ func Serialize(cp *Checkpoint) ([]byte, error) {
 		cp.Version = 1
 	}
 	if cp.Format == 0 {
-		cp.Format = 1
+		cp.Format = 2
 	}
 	raw, err := json.Marshal(cp)
 	if err != nil {
@@ -47,15 +48,35 @@ func Serialize(cp *Checkpoint) ([]byte, error) {
 	return out, nil
 }
 
-// Deserialize decodes checkpoint bytes.
+// Deserialize decodes checkpoint bytes, supporting legacy and v2 formats.
 func Deserialize(b []byte) (Checkpoint, error) {
-	raw, err := MaybeDecompress(b, true)
-	if err != nil {
-		raw = b
+	raw := b
+	if len(b) > 2 && b[0] == 0x1f && b[1] == 0x8b {
+		dec, err := MaybeDecompress(b, true)
+		if err == nil {
+			raw = dec
+		}
 	}
 	var cp Checkpoint
 	if err := json.Unmarshal(raw, &cp); err != nil {
-		return Checkpoint{}, fmt.Errorf("decode checkpoint: %w", err)
+		// legacy format without format field
+		var legacy struct {
+			Version    int64    `json:"version"`
+			RunID      string   `json:"run_id"`
+			WorkflowID string   `json:"workflow_id"`
+			Completed  []string `json:"completed"`
+		}
+		if err2 := json.Unmarshal(raw, &legacy); err2 != nil {
+			return Checkpoint{}, fmt.Errorf("decode checkpoint: %w", err)
+		}
+		cp = Checkpoint{
+			Version: legacy.Version, RunID: legacy.RunID,
+			WorkflowID: legacy.WorkflowID, Completed: legacy.Completed, Format: 1,
+		}
+		return cp, nil
+	}
+	if cp.Format == 0 {
+		cp.Format = 1
 	}
 	return cp, nil
 }
@@ -75,4 +96,8 @@ func (cp *Checkpoint) MergeCompleted(nodeIDs []string) {
 		cp.Completed = append(cp.Completed, id)
 		seen[id] = struct{}{}
 	}
+}
+
+func isGzip(b []byte) bool {
+	return len(b) >= 2 && bytes.HasPrefix(b, []byte{0x1f, 0x8b})
 }
