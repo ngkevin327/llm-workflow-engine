@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/go-redis/redis/v8"
+	"github.com/orchestrator/workflow/internal/metrics"
 )
 
 // RedisStore implements Store using Redis strings.
@@ -34,6 +35,7 @@ func (s *RedisStore) SaveCheckpoint(ctx context.Context, cp Checkpoint) error {
 	if err != nil {
 		return err
 	}
+	metrics.RecordCheckpointSize("redis", len(b))
 	return s.client.Set(ctx, s.key(cp.RunID), b, s.ttl).Err()
 }
 
