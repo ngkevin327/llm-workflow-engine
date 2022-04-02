@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
@@ -14,6 +15,36 @@ type RunEvent struct {
 	WorkflowID string
 	EventType  string
 	Payload    []byte
+}
+
+// RunEventPublisher buffers events for batched insert.
+type RunEventPublisher struct {
+	pool    *pgxpool.Pool
+	mu      sync.Mutex
+	pending []RunEvent
+}
+
+// NewRunEventPublisher creates a buffered publisher.
+func NewRunEventPublisher(pool *pgxpool.Pool) *RunEventPublisher {
+	return &RunEventPublisher{pool: pool}
+}
+
+// Enqueue adds an event to the buffer.
+func (p *RunEventPublisher) Enqueue(ctx context.Context, ev RunEvent) error {
+	_ = ctx
+	p.mu.Lock()
+	p.pending = append(p.pending, ev)
+	p.mu.Unlock()
+	return nil
+}
+
+// Flush writes all pending events.
+func (p *RunEventPublisher) Flush(ctx context.Context) error {
+	p.mu.Lock()
+	events := p.pending
+	p.pending = nil
+	p.mu.Unlock()
+	return InsertRunEventsBatch(ctx, p.pool, events)
 }
 
 // InsertRunEventsBatch inserts multiple run events in one round trip.
