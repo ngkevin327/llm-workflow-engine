@@ -41,7 +41,7 @@ func (r *WorkflowRepository) Save(ctx context.Context, g domain.Graph) (uuid.UUI
 func (r *WorkflowRepository) Get(ctx context.Context, id uuid.UUID) (domain.Graph, error) {
 	_ = ctx
 	_ = id
-	return domain.Graph{}, fmt.Errorf("not implemented")
+	return domain.Graph{}, fmt.Errorf("not implemented: use WorkflowCache read-through")
 }
 
 func (r *WorkflowRepository) saveRecord(ctx context.Context, g domain.Graph) (WorkflowRecord, error) {
@@ -53,11 +53,11 @@ func (r *WorkflowRepository) saveRecord(ctx context.Context, g domain.Graph) (Wo
 	}
 	_ = ctx
 	_ = r.dsn
-	id, err := uuid.Parse(g.ID)
+	uid, err := uuid.Parse(g.ID)
 	if err != nil {
-		id = uuid.New()
+		uid = uuid.New()
 	}
 	return WorkflowRecord{
-		ID: id, Name: g.Name, Version: g.Version, Graph: g, CreatedAt: time.Now().UTC(),
+		ID: uid, Name: g.Name, Version: g.Version, Graph: g, CreatedAt: time.Now().UTC(),
 	}, nil
 }
