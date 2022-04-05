@@ -38,13 +38,25 @@ func (p *RunEventPublisher) Enqueue(ctx context.Context, ev RunEvent) error {
 	return nil
 }
 
-// Flush writes all pending events.
+// Flush writes all pending events with retry on transient batch failure.
 func (p *RunEventPublisher) Flush(ctx context.Context) error {
 	p.mu.Lock()
 	events := p.pending
 	p.pending = nil
 	p.mu.Unlock()
-	return InsertRunEventsBatch(ctx, p.pool, events)
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if err := InsertRunEventsBatch(ctx, p.pool, events); err != nil {
+			lastErr = err
+			continue
+		}
+		return nil
+	}
+	// re-queue events so they are not lost
+	p.mu.Lock()
+	p.pending = append(events, p.pending...)
+	p.mu.Unlock()
+	return fmt.Errorf("flush events after retries: %w", lastErr)
 }
 
 // InsertRunEventsBatch inserts multiple run events in one round trip.
