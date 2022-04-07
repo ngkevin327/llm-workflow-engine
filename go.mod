@@ -8,6 +8,9 @@ require (
 	github.com/google/uuid v1.3.0
 	github.com/jackc/pgx/v4 v4.18.1
 	github.com/prometheus/client_golang v1.12.2
+	go.opentelemetry.io/otel v1.11.2
+	go.opentelemetry.io/otel/exporters/jaeger v1.11.2
+	go.opentelemetry.io/otel/sdk v1.11.2
 	go.temporal.io/sdk v1.15.0
 	gopkg.in/yaml.v3 v3.0.1
 )
