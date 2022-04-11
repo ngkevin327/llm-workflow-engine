@@ -2,8 +2,8 @@ package api
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
-	"strings"
 
 	"github.com/orchestrator/workflow/internal/api/middleware"
 	"github.com/orchestrator/workflow/internal/dag"
@@ -12,12 +12,13 @@ import (
 
 // WorkflowHandler accepts workflow definition submissions.
 type WorkflowHandler struct {
-	log *logging.Logger
-	ids *IDGenerator
+	log    *logging.Logger
+	ids    *IDGenerator
+	schema SubmitSchema
 }
 
 func NewWorkflowHandler(log *logging.Logger) *WorkflowHandler {
-	return &WorkflowHandler{log: log, ids: NewIDGenerator()}
+	return &WorkflowHandler{log: log, ids: NewIDGenerator(), schema: DefaultSubmitSchema()}
 }
 
 type submitRequest struct {
@@ -34,13 +35,14 @@ type submitResponse struct {
 func (h *WorkflowHandler) Submit(w http.ResponseWriter, r *http.Request) {
 	reqID := middleware.RequestIDFromContext(r.Context())
 	ctx := logging.WithCorrelation(r.Context(), reqID)
-	var req submitRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid json", http.StatusBadRequest)
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "read body", http.StatusBadRequest)
 		return
 	}
-	if strings.TrimSpace(req.Name) == "" {
-		http.Error(w, "name: required", http.StatusBadRequest)
+	req, err := h.schema.ValidateSubmitRequest(body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	g, err := dag.BuildGraph(req.Name, req.Nodes, req.Edges)
