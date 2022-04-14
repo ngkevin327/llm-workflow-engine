@@ -9,13 +9,19 @@ import (
 	"github.com/orchestrator/workflow/internal/logging"
 )
 
-// NewRouter builds the HTTP API with chi v5.0.8 middleware stack.
+// NewRouter builds the HTTP API with public and internal route groups.
 func NewRouter(log *logging.Logger) http.Handler {
 	r := chi.NewRouter()
 	r.Use(apimw.RequestID)
+	r.Use(apimw.TraceContext)
 	r.Use(chimw.RealIP)
 	r.Use(chimw.Recoverer)
 	h := NewWorkflowHandler(log)
-	r.Post("/v1/workflows", h.Submit)
+	r.Route("/api", func(api chi.Router) {
+		MountPublicRoutes(api, h)
+	})
+	r.Route("/internal", func(internal chi.Router) {
+		MountInternalRoutes(internal)
+	})
 	return r
 }
