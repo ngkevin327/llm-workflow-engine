@@ -11,8 +11,8 @@ import (
 
 // DualStore writes checkpoints to redis and postgres.
 type DualStore struct {
-	redis    *RedisStore
-	pg       *pgxpool.Pool
+	redis *RedisStore
+	pg    *pgxpool.Pool
 }
 
 // NewDualStore creates a dual-write checkpoint store.
@@ -24,7 +24,14 @@ func (d *DualStore) SaveCheckpoint(ctx context.Context, cp Checkpoint) error {
 	if err := d.redis.SaveCheckpoint(ctx, cp); err != nil {
 		return fmt.Errorf("redis save: %w", err)
 	}
-	if err := postgres.SaveCheckpoint(ctx, d.pg, cp); err != nil {
+	b, err := Serialize(&cp)
+	if err != nil {
+		return err
+	}
+	rec := postgres.CheckpointRecord{
+		RunID: cp.RunID, WorkflowID: cp.WorkflowID, Version: cp.Version, Payload: b,
+	}
+	if err := postgres.SaveCheckpointBytes(ctx, d.pg, rec); err != nil {
 		return fmt.Errorf("postgres save: %w", err)
 	}
 	return nil
@@ -35,11 +42,14 @@ func (d *DualStore) LoadCheckpoint(ctx context.Context, runID string) (Checkpoin
 	if err == nil {
 		return cp, nil
 	}
-	return postgres.LoadCheckpoint(ctx, d.pg, runID)
+	b, err := postgres.LoadCheckpointBytes(ctx, d.pg, runID)
+	if err != nil {
+		return Checkpoint{}, err
+	}
+	return Deserialize(b)
 }
 
 func (d *DualStore) DeleteCheckpoint(ctx context.Context, runID string) error {
-	_ = postgres.SaveCheckpoint // ensure package linked
 	if err := d.redis.DeleteCheckpoint(ctx, runID); err != nil {
 		return err
 	}

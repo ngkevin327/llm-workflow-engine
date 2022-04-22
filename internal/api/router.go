@@ -12,6 +12,7 @@ import (
 // NewRouter builds the HTTP API with public and internal route groups.
 func NewRouter(log *logging.Logger) http.Handler {
 	r := chi.NewRouter()
+	r.Use(apimw.CORS([]string{"*"}))
 	r.Use(apimw.RequestID)
 	r.Use(apimw.TraceContext)
 	r.Use(chimw.RealIP)
@@ -21,7 +22,10 @@ func NewRouter(log *logging.Logger) http.Handler {
 		MountPublicRoutes(api, h)
 	})
 	r.Route("/internal", func(internal chi.Router) {
-		MountInternalRoutes(internal)
+		api := chi.NewRouter()
+		api.Use(apimw.CORS([]string{"*"}))
+		MountInternalRoutes(api)
+		internal.Mount("/", api)
 	})
 	return r
 }

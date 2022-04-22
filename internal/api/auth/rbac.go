@@ -14,7 +14,7 @@ const (
 	RoleAdmin    Role = "admin"
 )
 
-type roleKey ctxKey = "rbac_role"
+const roleKey ctxKey = "rbac_role"
 
 // RoleFromContext returns the caller role.
 func RoleFromContext(ctx context.Context) Role {

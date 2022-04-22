@@ -1,10 +1,6 @@
 package api
 
-import (
-	"net/http"
-
-	"github.com/go-chi/chi/v5"
-)
+import "github.com/go-chi/chi/v5"
 
 // MountPublicRoutes registers externally exposed workflow APIs.
 func MountPublicRoutes(r chi.Router, h *WorkflowHandler) {

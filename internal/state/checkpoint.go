@@ -1,7 +1,6 @@
 package state
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"sync"
@@ -96,8 +95,4 @@ func (cp *Checkpoint) MergeCompleted(nodeIDs []string) {
 		cp.Completed = append(cp.Completed, id)
 		seen[id] = struct{}{}
 	}
-}
-
-func isGzip(b []byte) bool {
-	return len(b) >= 2 && bytes.HasPrefix(b, []byte{0x1f, 0x8b})
 }
