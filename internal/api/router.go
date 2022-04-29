@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
+	"github.com/orchestrator/workflow/internal/api/auth"
 	apimw "github.com/orchestrator/workflow/internal/api/middleware"
 	"github.com/orchestrator/workflow/internal/logging"
 )
@@ -18,8 +19,10 @@ func NewRouter(log *logging.Logger) http.Handler {
 	r.Use(chimw.RealIP)
 	r.Use(chimw.Recoverer)
 	h := NewWorkflowHandler(log)
+	keys := auth.NewAPIKeyValidator()
+	tp := NewTenantProvisioner(keys)
 	r.Route("/api", func(api chi.Router) {
-		MountPublicRoutes(api, h)
+		MountPublicRoutes(api, h, tp)
 	})
 	r.Route("/internal", func(internal chi.Router) {
 		api := chi.NewRouter()
