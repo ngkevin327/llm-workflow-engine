@@ -96,10 +96,28 @@ func (rl *RateLimiter) Allow(tenantID string) bool {
 	return true
 }
 
+// isChunkedUpload reports requests that bypass body-size limits via chunked encoding.
+func isChunkedUpload(r *http.Request) bool {
+	if strings.EqualFold(r.Header.Get("Transfer-Encoding"), "chunked") {
+		return true
+	}
+	te := r.TransferEncoding
+	for _, v := range te {
+		if strings.EqualFold(v, "chunked") {
+			return true
+		}
+	}
+	return false
+}
+
 // RateLimit middleware enforces per-tenant request limits.
 func RateLimit(rl *RateLimiter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if isChunkedUpload(r) && r.ContentLength < 0 {
+				http.Error(w, "chunked uploads not allowed", http.StatusBadRequest)
+				return
+			}
 			tid := TenantFromContext(r.Context())
 			if tid == "" {
 				tid = "anonymous"
