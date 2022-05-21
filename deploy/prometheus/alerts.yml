@@ -1,0 +1,14 @@
+groups:
+  - name: workflow_orchestrator
+    rules:
+      - alert: ElevatedWorkflowFailureRate
+        expr: |
+          sum(rate(orchestrator_workflow_terminal_total{state="failed"}[15m]))
+          /
+          sum(rate(orchestrator_workflow_terminal_total[15m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Workflow failure rate above 5%
+          description: Investigate recent deploys and downstream activity errors.
