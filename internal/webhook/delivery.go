@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 )
 
 // TerminalState is a workflow completion status.
@@ -53,6 +56,9 @@ func (d *Delivery) NotifyTerminal(ctx context.Context, url string, p Payload) er
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if prop := otel.GetTextMapPropagator(); prop != nil {
+		prop.Inject(ctx, propagation.HeaderCarrier(req.Header))
+	}
 	resp, err := d.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("webhook post: %w", err)
