@@ -62,6 +62,7 @@ func TenantID(ctx context.Context) string {
 }
 
 func (l *Logger) Info(ctx context.Context, msg string) {
+	msg = RedactPII(msg)
 	l.base.Printf("level=info correlation_id=%s workflow_id=%s tenant_id=%s msg=%s",
 		CorrelationID(ctx), WorkflowID(ctx), TenantID(ctx), msg)
 }
