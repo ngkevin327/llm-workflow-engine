@@ -1,0 +1,10 @@
+replicaCount: 1
+image:
+  repository: ghcr.io/orchestrator/workflow-api
+  tag: staging
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+temporal:
+  host: temporal-staging:7233

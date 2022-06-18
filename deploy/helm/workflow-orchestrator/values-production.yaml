@@ -1,0 +1,10 @@
+replicaCount: 3
+image:
+  repository: ghcr.io/orchestrator/workflow-api
+  tag: production
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+temporal:
+  host: temporal-prod:7233
