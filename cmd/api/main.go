@@ -23,10 +23,11 @@ func main() {
 		addr = defaultAddr
 	}
 	logger := logging.New()
+	deps := health.DependencyCheckFromEnv()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", health.HealthHandler)
-	mux.HandleFunc("/readyz", health.ReadyHandler(nil))
+	mux.HandleFunc("/healthz", health.LivenessHandler(deps))
+	mux.HandleFunc("/readyz", health.ReadyHandler(deps.PingFn()))
 	mux.Handle("/", api.NewRouter(logger))
 
 	srv := &http.Server{
