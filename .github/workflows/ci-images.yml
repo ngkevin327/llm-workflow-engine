@@ -1,0 +1,19 @@
+name: Build and Push Images
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+jobs:
+  build-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-go@v4
+        with:
+          go-version: "1.17"
+      - name: Build API image
+        run: docker build -f deploy/Dockerfile.api -t ghcr.io/orchestrator/workflow-api:${{ github.sha }} .
+      - name: Build worker image
+        run: docker build -f deploy/Dockerfile.worker -t ghcr.io/orchestrator/workflow-worker:${{ github.sha }} .
