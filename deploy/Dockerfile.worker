@@ -7,8 +7,10 @@ RUN CGO_ENABLED=0 go build -o /worker ./cmd/worker
 
 FROM alpine:3.15
 RUN apk add --no-cache ca-certificates
+ENV GOGC=80
 WORKDIR /app
 COPY --from=builder /worker /app/worker
 ENV TEMPORAL_HOST=temporal:7233
 ENV TEMPORAL_TASK_QUEUE=workflow-dag
+ENV MAX_CONCURRENT_ACTIVITIES=50
 ENTRYPOINT ["/app/worker"]

@@ -21,8 +21,15 @@ func main() {
 	defer c.Close()
 
 	queue := tclient.TaskQueue()
+	maxAct := 50
+	if v := os.Getenv("MAX_CONCURRENT_ACTIVITIES"); v != "" {
+		if n, err := parseInt(v); err == nil && n > 0 {
+			maxAct = n
+		}
+	}
 	w := worker.New(c, queue, worker.Options{
-		MaxConcurrentActivityExecutionSize: 200,
+		MaxConcurrentActivityExecutionSize:     maxAct,
+		MaxConcurrentLocalActivityExecutionSize: maxAct / 2,
 	})
 	w.RegisterWorkflow(wf.ExecuteDAGWorkflow)
 	activity.RegisterAll(w)
@@ -38,4 +45,15 @@ func main() {
 	<-sig
 	log.Println("shutting down worker")
 	w.Stop()
+}
+
+func parseInt(s string) (int, error) {
+	var n int
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return 0, os.ErrInvalid
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n, nil
 }
