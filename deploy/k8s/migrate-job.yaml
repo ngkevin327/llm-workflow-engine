@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: workflow-db-migrate
+spec:
+  template:
+    spec:
+      initContainers: []
+      containers:
+        - name: migrate
+          image: ghcr.io/orchestrator/workflow-migrate:latest
+          command: ["/app/migrate", "up"]
+          envFrom:
+            - secretRef:
+                name: workflow-worker-secrets
+      restartPolicy: OnFailure
+  backoffLimit: 3
