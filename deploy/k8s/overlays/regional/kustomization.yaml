@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: workflow-regional
+resources:
+  - ../../api-deployment.yaml
+  - ../../api-service.yaml
+  - ../../worker-configmap.yaml
+  - ../../worker-secret.yaml
+  - ../../network-policy.yaml
+commonLabels:
+  region: regional
+patchesStrategicMerge:
+  - api-resources-patch.yaml
