@@ -1,0 +1,11 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: workflow-worker-pdb
+  labels:
+    app: workflow-worker
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: workflow-worker
