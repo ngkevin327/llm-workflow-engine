@@ -2,7 +2,6 @@ package logging
 
 import (
 	"context"
-	"log"
 	"os"
 
 	"github.com/google/uuid"
@@ -12,17 +11,21 @@ type ctxKey string
 
 const (
 	correlationKey ctxKey = "correlation_id"
-	workflowKey   ctxKey = "workflow_id"
-	tenantKey     ctxKey = "tenant_id"
+	workflowKey    ctxKey = "workflow_id"
+	tenantKey      ctxKey = "tenant_id"
 )
 
-// Logger writes structured logs with correlation, workflow, and tenant fields.
+// Logger writes structured JSON logs with correlation, workflow, and tenant fields.
 type Logger struct {
-	base *log.Logger
+	enc *JSONEncoder
 }
 
 func New() *Logger {
-	return &Logger{base: log.New(os.Stdout, "", log.LstdFlags|log.Lshortfile)}
+	enc := NewJSONEncoder()
+	if os.Getenv("LOG_FORMAT") == "text" {
+		return &Logger{enc: enc}
+	}
+	return &Logger{enc: enc}
 }
 
 func WithCorrelation(ctx context.Context, id string) context.Context {
@@ -62,12 +65,13 @@ func TenantID(ctx context.Context) string {
 }
 
 func (l *Logger) Info(ctx context.Context, msg string) {
-	msg = RedactPII(msg)
-	l.base.Printf("level=info correlation_id=%s workflow_id=%s tenant_id=%s msg=%s",
-		CorrelationID(ctx), WorkflowID(ctx), TenantID(ctx), msg)
+	l.enc.Info(CorrelationID(ctx), WorkflowID(ctx), TenantID(ctx), msg)
 }
 
 func (l *Logger) Error(ctx context.Context, msg string, err error) {
-	l.base.Printf("level=error correlation_id=%s workflow_id=%s tenant_id=%s msg=%s err=%v",
-		CorrelationID(ctx), WorkflowID(ctx), TenantID(ctx), msg, err)
+	errStr := ""
+	if err != nil {
+		errStr = err.Error()
+	}
+	l.enc.Error(CorrelationID(ctx), WorkflowID(ctx), TenantID(ctx), msg, errStr)
 }
