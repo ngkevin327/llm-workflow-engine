@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: workflow-worker
+  labels:
+    app: workflow-worker
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: workflow-worker
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
