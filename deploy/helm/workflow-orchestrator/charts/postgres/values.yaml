@@ -1,0 +1,11 @@
+image:
+  repository: postgres
+  tag: "14-alpine"
+service:
+  port: 5432
+auth:
+  database: orchestrator
+  username: orchestrator
+persistence:
+  enabled: true
+  size: 20Gi

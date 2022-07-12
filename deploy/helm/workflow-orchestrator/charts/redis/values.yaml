@@ -1,0 +1,12 @@
+image:
+  repository: redis
+  tag: "7-alpine"
+service:
+  port: 6379
+persistence:
+  enabled: true
+  size: 8Gi
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
