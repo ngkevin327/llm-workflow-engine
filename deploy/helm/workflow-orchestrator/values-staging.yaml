@@ -2,9 +2,16 @@ replicaCount: 1
 image:
   repository: ghcr.io/orchestrator/workflow-api
   tag: staging
+api:
+  service:
+    type: ClusterIP
+    port: 8080
+    metricsPort: 9090
 resources:
   requests:
     cpu: 100m
     memory: 128Mi
 temporal:
   host: temporal-staging:7233
+worker:
+  replicaCount: 2
