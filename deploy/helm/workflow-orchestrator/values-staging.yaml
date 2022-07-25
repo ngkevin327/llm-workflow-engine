@@ -14,4 +14,6 @@ resources:
 temporal:
   host: temporal-staging:7233
 worker:
-  replicaCount: 2
+  replicaCount: 3
+  minReplicas: 2
+  maxReplicas: 6
