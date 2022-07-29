@@ -20,10 +20,11 @@ func RetryPolicyFor(t domain.NodeType) *temporal.RetryPolicy {
 			MaximumAttempts:    5,
 		}
 	case domain.NodeTypeTool:
+		base := 500 * time.Millisecond
 		return &temporal.RetryPolicy{
-			InitialInterval:    500 * time.Millisecond,
+			InitialInterval:    jitterDuration(base, 0.25),
 			BackoffCoefficient: 2.0,
-			MaximumInterval:    30 * time.Second,
+			MaximumInterval:    jitterDuration(30*time.Second, 0.15),
 			MaximumAttempts:    8,
 		}
 	case domain.NodeTypeDelay:
@@ -36,9 +37,9 @@ func RetryPolicyFor(t domain.NodeType) *temporal.RetryPolicy {
 // WithNodeRetry wraps activity options with per-type retry policy.
 func WithNodeRetry(ctx workflow.Context, t domain.NodeType) workflow.Context {
 	opts := workflow.ActivityOptions{
-		StartToCloseTimeout: StartToCloseFor(t),
+		StartToCloseTimeout:    StartToCloseFor(t),
 		ScheduleToCloseTimeout: ScheduleToCloseFor(t),
-		RetryPolicy:         RetryPolicyFor(t),
+		RetryPolicy:            RetryPolicyFor(t),
 	}
 	return workflow.WithActivityOptions(ctx, opts)
 }
