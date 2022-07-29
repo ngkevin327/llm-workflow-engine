@@ -8,6 +8,7 @@ import (
 
 	"go.temporal.io/sdk/worker"
 
+	"github.com/orchestrator/workflow/internal/config"
 	tclient "github.com/orchestrator/workflow/internal/temporal/client"
 	"github.com/orchestrator/workflow/internal/temporal/activity"
 	wf "github.com/orchestrator/workflow/internal/temporal/workflow"
@@ -20,6 +21,18 @@ func main() {
 	}
 	defer c.Close()
 
+	cfg := config.DefaultTemporal()
+	if v := os.Getenv("TEMPORAL_WORKFLOW_POLLERS"); v != "" {
+		if n, err := parseInt(v); err == nil && n > 0 {
+			cfg.WorkflowPollers = n
+		}
+	}
+	if v := os.Getenv("TEMPORAL_ACTIVITY_POLLERS"); v != "" {
+		if n, err := parseInt(v); err == nil && n > 0 {
+			cfg.ActivityPollers = n
+		}
+	}
+
 	queue := tclient.TaskQueue()
 	maxAct := 50
 	if v := os.Getenv("MAX_CONCURRENT_ACTIVITIES"); v != "" {
@@ -28,8 +41,10 @@ func main() {
 		}
 	}
 	w := worker.New(c, queue, worker.Options{
-		MaxConcurrentActivityExecutionSize:     maxAct,
+		MaxConcurrentActivityExecutionSize:      maxAct,
 		MaxConcurrentLocalActivityExecutionSize: maxAct / 2,
+		MaxConcurrentWorkflowTaskPollers:        cfg.WorkflowPollers,
+		MaxConcurrentActivityTaskPollers:        cfg.ActivityPollers,
 	})
 	w.RegisterWorkflow(wf.ExecuteDAGWorkflow)
 	activity.RegisterAll(w)
