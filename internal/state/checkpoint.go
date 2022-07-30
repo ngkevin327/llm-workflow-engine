@@ -58,7 +58,6 @@ func Deserialize(b []byte) (Checkpoint, error) {
 	}
 	var cp Checkpoint
 	if err := json.Unmarshal(raw, &cp); err != nil {
-		// legacy format without format field
 		var legacy struct {
 			Version    int64    `json:"version"`
 			RunID      string   `json:"run_id"`
@@ -82,17 +81,5 @@ func Deserialize(b []byte) (Checkpoint, error) {
 
 // MergeCompleted appends unique node ids to the checkpoint.
 func (cp *Checkpoint) MergeCompleted(nodeIDs []string) {
-	cp.mu.Lock()
-	defer cp.mu.Unlock()
-	seen := map[string]struct{}{}
-	for _, id := range cp.Completed {
-		seen[id] = struct{}{}
-	}
-	for _, id := range nodeIDs {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		cp.Completed = append(cp.Completed, id)
-		seen[id] = struct{}{}
-	}
+	MergeCompletedInto(cp, nodeIDs)
 }
