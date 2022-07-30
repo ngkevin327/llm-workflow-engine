@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.temporal.io/sdk/activity"
@@ -25,6 +26,12 @@ func (l *LLMActivities) Run(ctx context.Context, n domain.Node) (string, error) 
 	prompt, err := llm.Render(n.ID, n.Config["prompt"], n.Config)
 	if err != nil {
 		prompt = n.Config["prompt"]
+	}
+	if raw := n.Config["structured_output"]; raw != "" {
+		var parsed map[string]interface{}
+		if err := llm.DecodeJSONLimited(strings.NewReader(raw), &parsed); err != nil {
+			return "", fmt.Errorf("llm node %s: %w", n.ID, err)
+		}
 	}
 	heartbeat := time.NewTicker(10 * time.Second)
 	defer heartbeat.Stop()
