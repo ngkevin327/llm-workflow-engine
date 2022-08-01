@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/orchestrator/workflow/internal/api"
+	"github.com/orchestrator/workflow/internal/dag"
 	"github.com/orchestrator/workflow/internal/logging"
 )
 
@@ -16,24 +17,25 @@ import (
 func ConcurrentSubmits(t *testing.T, n int) {
 	t.Helper()
 	h := api.NewRouter(logging.New())
+	body, _ := json.Marshal(map[string]interface{}{
+		"name": "load",
+		"nodes": []dag.Node{
+			{ID: "a", Name: "a", Type: dag.NodeTypeTool, Config: map[string]string{"url": "http://localhost"}},
+		},
+		"edges": []dag.Edge{},
+	})
 	var wg sync.WaitGroup
 	errs := make(chan error, n)
 	for i := 0; i < n; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			body := api.SampleWorkflowBody()
-			b, err := json.Marshal(body)
-			if err != nil {
-				errs <- err
-				return
-			}
-			req := httptest.NewRequest(http.MethodPost, "/api/v1/workflows", bytes.NewReader(b))
+			req := httptest.NewRequest(http.MethodPost, "/api/v2/workflows", bytes.NewReader(body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
-			if rec.Code != http.StatusCreated && rec.Code != http.StatusBadRequest {
-				errs <- statusErr(rec.Code)
+			if rec.Code != http.StatusCreated {
+				errs <- &submitError{code: rec.Code, body: rec.Body.String()}
 			}
 		}()
 	}
@@ -46,6 +48,11 @@ func ConcurrentSubmits(t *testing.T, n int) {
 	}
 }
 
-type statusErr int
+type submitError struct {
+	code int
+	body string
+}
 
-func (e statusErr) Error() string { return "unexpected status" }
+func (e *submitError) Error() string {
+	return http.StatusText(e.code) + ": " + e.body
+}
