@@ -26,7 +26,7 @@ func TestSubmit_emptyName_rejected(t *testing.T) {
 func TestSubmit_deprecatedV1Route_removed(t *testing.T) {
 	r := TestRouter(t)
 	rec := POSTJSON(t, r, "/api/v1/workflows", SampleWorkflowBody())
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 for deprecated v1 submit, got %d", rec.Code)
+	if rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected 404 or 405 for deprecated v1 submit, got %d", rec.Code)
 	}
 }
